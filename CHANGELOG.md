@@ -1,6 +1,13 @@
 # Changelog
 
-## [Unreleased](https://github.com/data-health-php/data-health-mcp/compare/v0.1.0...HEAD)
+## [Unreleased](https://github.com/data-health-php/data-health-mcp/compare/v0.1.1...HEAD)
+
+## [v0.1.1](https://github.com/data-health-php/data-health-mcp/compare/v0.1.0...v0.1.1) - 2026-12-08
+
+### Added
+
+- Run one registered detector synchronously with the `detect_findings` MCP tool. Callers need the class-level `detect` policy ability for the detector's full scope.
+- Detection can create or reopen findings and trigger the application's automatic verification or resolution hooks.
 
 ## v0.1.0 - 2026-11-26
 

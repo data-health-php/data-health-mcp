@@ -34,7 +34,7 @@ other. Add path repositories to the application's `composer.json`:
 {
     "repositories": [
         {"type": "path", "url": "../data-health", "options": {"symlink": true, "versions": {"data-health/data-health": "0.1.1"}}},
-        {"type": "path", "url": "../data-health-mcp", "options": {"symlink": true, "versions": {"data-health/data-health-mcp": "0.1.0"}}}
+        {"type": "path", "url": "../data-health-mcp", "options": {"symlink": true, "versions": {"data-health/data-health-mcp": "0.1.1"}}}
     ]
 }
 ```

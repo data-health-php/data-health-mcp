@@ -17,7 +17,7 @@ class DataHealthServer extends Server
 {
     protected string $name = 'Data Health';
 
-    protected string $version = '0.1.0';
+    protected string $version = '0.1.1';
 
     protected string $instructions = <<<'TEXT'
 Inspect and explain Data Health findings using descriptions and explicit current facts.

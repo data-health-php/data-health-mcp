@@ -1,6 +1,6 @@
 # Data Health MCP
 
-Explain, inspect, verify, and resolve [Data Health](https://github.com/data-health-php/data-health)
+Detect, explain, inspect, verify, and resolve [Data Health](https://github.com/data-health-php/data-health)
 findings from an MCP client. The server runs inside your Laravel application and
 uses its finding registry, database, policies, verifiers, and resolvers.
 
@@ -61,11 +61,12 @@ use Illuminate\Support\Facades\Gate;
 Gate::policy(FindingRecord::class, FindingRecordPolicy::class);
 ```
 
-The policy must implement `viewAny`, `view`, `verify`, and `resolve` for the access
+The policy must implement `viewAny`, `view`, `detect`, `verify`, and `resolve` for the access
 you want to grant. Missing abilities deny access. `viewAny` grants the catalogue
 and paginated list; the query must contain only records visible to the caller.
 `view` gates individual details and is also required before verification/resolution.
-Mutation tools additionally require their corresponding ability and an active record.
+Verification and resolution additionally require their corresponding ability and an active record.
+Detection requires the class-level `detect` ability and no existing finding record.
 
 A local stdio client has no authenticated HTTP user by default. To explicitly grant
 local development access, a policy may accept a nullable user and allow a guest
@@ -83,6 +84,11 @@ class FindingRecordPolicy
     }
 
     public function view(?Authenticatable $user, FindingRecord $record): bool
+    {
+        return $this->viewAny($user);
+    }
+
+    public function detect(?Authenticatable $user): bool
     {
         return $this->viewAny($user);
     }
@@ -158,6 +164,7 @@ See the [Laravel MCP documentation](https://laravel.com/docs/mcp) for transports
 | `list_finding_types` | None | Registered types, descriptions, supported capabilities and action descriptions. Does not run detection. |
 | `list_findings` | Optional `status`, `finding`, `urgency`, `worklist`, `page`, `per_page` | Scoped record summaries, default active/20 per page, maximum 100 per page. |
 | `get_finding` | `id` | Record metadata, description, current explanation, and authorized actions. |
+| `detect_findings` | Required `finding` key | Runs one registered detector synchronously; returns `completed` after it finishes. |
 | `verify_finding` | `id` | `resolved` or `still_present`. Successful verification closes the record without correcting business data. |
 | `resolve_finding` | `id` | `resolved` or `not_resolved`. Runs the application's resolver, which may change business data. |
 
@@ -169,8 +176,34 @@ A failure does not guarantee application logic had no partial effects; inspect t
 application before retrying an interrupted correction. Resolvers must support safe retries.
 
 `verify_finding` is not annotated read-only because it can close a record.
-`resolve_finding` is annotated as potentially destructive. The server contains no
-arbitrary SQL, PHP execution, file reading, bulk correction, or detection tool.
+`resolve_finding` and `detect_findings` are annotated as potentially destructive. The server contains no
+arbitrary SQL, PHP execution, file reading, or bulk correction tool.
+
+## Run detection
+
+Call `detect_findings` with one key from `list_finding_types`, for example:
+
+```json
+{"finding": "external-subscription-status-mismatch"}
+```
+
+The tool uses the core detection runner, supporting inline detectors, callbacks,
+and detector classes. It runs synchronously even for `Async` findings; it does not
+queue the detection itself. A `completed` outcome confirms the detector finished,
+not how many problems were found. Use `list_findings` to inspect stored results.
+Detection does not automatically close old findings that no longer occur.
+
+Detection can create or reopen records, advance detection cursors, and trigger
+application-defined automatic verification or resolution, including business-data
+changes. Those hooks retain their normal execution and queue behavior. Grant
+`detect` only to callers allowed to run the full application detector. The
+`FindingAccess::query()` visibility scope does not restrict detector queries or
+side effects; tenant-specific detection must be scoped by the application itself.
+Missing `detect` policy methods deny access, including for local stdio clients.
+
+Only explicit registered keys are accepted, not class names or arbitrary code.
+An operational error may follow partial effects; check application logs and state
+before retrying. Long-running detectors may require a higher client tool timeout.
 
 ## Explain a finding
 

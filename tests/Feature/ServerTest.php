@@ -5,6 +5,7 @@ declare(strict_types=1);
 use DataHealth\Mcp\DataHealthMcpServiceProvider;
 use DataHealth\Mcp\DataHealthServer;
 use DataHealth\Mcp\Tests\Fixtures\FindingPolicy;
+use DataHealth\Mcp\Tools\DetectFindings;
 use DataHealth\Mcp\Tools\GetFinding;
 use DataHealth\Mcp\Tools\ListFindings;
 use DataHealth\Mcp\Tools\ListFindingTypes;
@@ -22,13 +23,14 @@ it('registers the local server and publishes its optional configuration', functi
     expect(config('data-health-mcp.include_context'))->toBeFalse();
 });
 
-it('advertises the five tools with accurate side-effect annotations', function () {
-    $tools = [ListFindingTypes::class, ListFindings::class, GetFinding::class, VerifyFinding::class, ResolveFinding::class];
+it('advertises the six tools with accurate side-effect annotations', function () {
+    $tools = [DetectFindings::class, ListFindingTypes::class, ListFindings::class, GetFinding::class, VerifyFinding::class, ResolveFinding::class];
     foreach ($tools as $tool) {
         $definition = app($tool)->toArray();
         expect($definition['annotations']['readOnlyHint'])->toBe(in_array($tool, [ListFindingTypes::class, ListFindings::class, GetFinding::class], true));
     }
     expect(app(ResolveFinding::class)->toArray()['annotations']['destructiveHint'])->toBeTrue();
+    expect(app(DetectFindings::class)->toArray()['annotations']['destructiveHint'])->toBeTrue();
     DataHealthServer::tools()->assertRegistered($tools);
 });
 

@@ -9,6 +9,11 @@ use Illuminate\Contracts\Auth\Authenticatable;
 
 class FindingPolicy
 {
+    public function detect(?Authenticatable $user): bool
+    {
+        return config('test.detect', true);
+    }
+
     public function viewAny(?Authenticatable $user): bool
     {
         return true;
